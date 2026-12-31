@@ -2,7 +2,7 @@ import type { AnswerValue, InterviewValues } from '@/types/flow'
 
 const TOKEN = /\{([a-z0-9_]+)(?:(=|\|)([^{}]*))?\}/gi
 
-function longDate(value: string): string {
+export function longDate(value: string): string {
   const date = new Date(`${value}T00:00:00Z`)
   if (Number.isNaN(date.getTime())) return value
   return date.toLocaleDateString('en-US', { timeZone: 'UTC', year: 'numeric', month: 'long', day: 'numeric' })

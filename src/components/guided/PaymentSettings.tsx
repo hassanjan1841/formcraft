@@ -48,7 +48,7 @@ export function PaymentSettings() {
         <Panel title="Connect your Stripe account" hint="Money goes straight to your account. The key is encrypted and never shown again.">
           <form onSubmit={connect} className="space-y-4">
             <label className="block space-y-2">
-              <span className="text-sm font-medium text-slate-700">Secret key, from Developers and then API keys in Stripe</span>
+              <span className="block text-sm font-medium text-slate-700">Secret key, from Developers and then API keys in Stripe</span>
               <input type="password" required autoComplete="off" placeholder="sk_test_…" value={secretKey} onChange={event => setSecretKey(event.target.value)} className={inputClass} />
             </label>
             <Button type="submit" disabled={busy || !secretKey}>{busy ? 'Checking with Stripe…' : 'Connect'}</Button>

@@ -1,9 +1,9 @@
 'use client'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { FlowShell } from './FlowShell'
 import { Button, buttonClass, inputClass, Notice } from '@/components/ui/controls'
 import { api } from '@/lib/api'
-import { asText } from '@/lib/flow/expressions'
+import { asText, longDate } from '@/lib/flow/expressions'
 import { isVisible } from '@/lib/flow/interview'
 import type { AnswerValue, InterviewField, InterviewStep, InterviewValues } from '@/types/flow'
 
@@ -27,14 +27,13 @@ export function InterviewClient(props: Props) {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
-  const top = useRef<HTMLDivElement>(null)
   const step = steps[index]
 
   function goTo(next: number) {
     setIndex(next)
     setErrors({})
     setProblem('')
-    top.current?.scrollIntoView({ block: 'start' })
+    window.scrollTo(0, 0)
   }
 
   async function save(event: React.FormEvent) {
@@ -66,7 +65,6 @@ export function InterviewClient(props: Props) {
 
   return (
     <FlowShell title={title} stage="Answer" disclaimer={disclaimer}>
-      <div ref={top} className="scroll-mt-6" />
       <form onSubmit={save} noValidate className="space-y-8">
         <div className="space-y-3">
           <p className="text-sm font-medium text-slate-500">Part {index + 1} of {steps.length}</p>
@@ -172,7 +170,7 @@ function Ready({ token, productName, documents, hasInstructions, steps, values, 
               {step.fields.filter(field => isVisible(field, values) && asText(values[field.key])).map(field => (
                 <div key={field.key} className="contents">
                   <dt className="text-slate-500">{field.label}</dt>
-                  <dd className="mb-2 whitespace-pre-line text-slate-900 sm:mb-0">{asText(values[field.key])}</dd>
+                  <dd className="mb-2 whitespace-pre-line text-slate-900 sm:mb-0">{field.type === 'date' ? longDate(asText(values[field.key])) : asText(values[field.key])}</dd>
                 </div>
               ))}
             </dl>

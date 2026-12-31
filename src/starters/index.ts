@@ -127,7 +127,7 @@ const waiverOfService: Starter = {
     products: [
       {
         id: 'packet', kind: 'documents', name: 'Waiver of service packet', price: 0,
-        description: 'The notice and request, two-page waiver form and a cover letter, filled in with your answers, plus step by step filing instructions.',
+        description: 'The notice and request, the two-page waiver form and a cover letter, filled in with your answers. Step by step filing instructions come with it.',
         documentIds: ['notice', 'waiver', 'letter']
       },
       {

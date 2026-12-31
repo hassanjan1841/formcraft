@@ -28,7 +28,7 @@ export function SetupForm({ token }: { token: string }) {
       <h1 className="mb-6 text-2xl font-semibold text-slate-900">Choose your password</h1>
       <form onSubmit={save} className="space-y-5">
         <label className="block space-y-2">
-          <span className="font-medium text-slate-900">New password</span>
+          <span className="block font-medium text-slate-900">New password</span>
           <input type="password" required minLength={8} autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)} className={inputClass} />
           <span className="block text-sm text-slate-600">At least 8 characters.</span>
         </label>

@@ -52,7 +52,7 @@ export function CheckoutClient({ formId, currency, products }: { formId: string;
         </fieldset>
       ))}
       <label className="block space-y-2">
-        <span className="font-medium text-slate-900">Your email</span>
+        <span className="block font-medium text-slate-900">Your email</span>
         <input type="email" required autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} className={inputClass} />
       </label>
       {error && <Notice tone="red">{error}</Notice>}
