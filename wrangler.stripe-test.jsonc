@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "formcraft-stripe-test",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "observability": { "enabled": true },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "formcraft-stripe-test", "database_id": "cd9167bb-7856-49db-b2eb-a6c0b47384c9", "migrations_dir": "drizzle" }
+  ],
+  "durable_objects": { "bindings": [{ "name": "HEAVY_WORK", "class_name": "HeavyWork" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["HeavyWork"] }]
+}

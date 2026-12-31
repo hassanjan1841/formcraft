@@ -8,7 +8,8 @@ import { decrypt, encrypt } from '@/lib/crypto'
 import { fail, isForeignOrigin, readBody } from '@/lib/http'
 import { stripeClient } from '@/lib/stripe'
 
-const connect = z.object({ secretKey: z.string().trim().regex(/^(sk|rk)_(test|live)_\w{8,}$/) })
+// rkcs_ is the key of a Stripe sandbox made from the command line.
+const connect = z.object({ secretKey: z.string().trim().regex(/^(sk|rk|rkcs)_(test|live)_\w{8,}$/) })
 const { users } = schema
 
 export async function GET() {
