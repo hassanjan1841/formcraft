@@ -46,6 +46,7 @@ npm run preview
 ```
 
 Then run `npm run test:flow`. Stripe is replaced by a local stand-in in these tests.
+`tests/stripe-real.mjs` checks the payment part against real Stripe in test mode, on a deployed copy that is not the live one.
 
 ## Where things are
 

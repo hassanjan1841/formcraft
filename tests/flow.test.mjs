@@ -310,6 +310,7 @@ describe('owners', () => {
     const { body } = await owner.json('/api/payments')
     assert.deepEqual(body, { connected: true, mode: 'test', ending: 's123', webhook: true })
     assert.equal((await owner.put('/api/payments', { secretKey: 'sk_test_rejected000' })).status, 422)
+    assert.equal((await owner.put('/api/payments', { secretKey: 'rkcs_test_localtests123' })).status, 200, 'the key of a Stripe sandbox')
   })
 
   test('an unsafe gate cannot be published', async () => {
