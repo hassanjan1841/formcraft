@@ -93,7 +93,7 @@ async function start() {
   writeFileSync(STATE, JSON.stringify({ email, password, formId, orders }), { mode: 0o600 })
   console.log(`\nNow in a browser, with made-up names, any future date and any CVC:
   1. Pay with 4242 4242 4242 4242:      ${orders.pay.url}
-     Do not open the order page again by hand. "check" first looks whether the webhook alone marked it paid.
+     Stripe then opens the order page by itself. It must show the interview, not "Waiting for your payment".
   2. Try 4000 0000 0000 0002, declined: ${orders.decline.url}
   3. Press the back arrow on the page:  ${orders.cancel.url}
 Then run "check".`)
@@ -142,6 +142,8 @@ async function check() {
   }
   const { data: events } = await stripe('events?type=checkout.session.completed&limit=20')
   const event = events.find(e => e.data.object.id === orders.pay.id)
+  // Stripe counts a delivery as done only when the app answered it, and the app does so only after the signature matched.
+  ok('Stripe delivered its signed webhook to the app', event?.pending_webhooks === 0, `${event?.pending_webhooks} still waiting, try again in a minute`)
   console.log(`\nSend the paid event a second time, then run "repeat":\n  stripe events resend ${event?.id} --webhook-endpoint=${hook?.id}`)
 }
 
