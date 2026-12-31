@@ -1,27 +1,22 @@
 # Agent Guidelines for formcraft-implementation
 
 ## Project Overview
-- **Framework**: Next.js 16.2 with App Router
-- **Language**: TypeScript (strict mode enabled)
-- **Database**: PostgreSQL via Prisma ORM
+- **Framework**: Next.js 16 with App Router, on Cloudflare Workers through OpenNext
+- **Language**: TypeScript (strict)
+- **Database**: Cloudflare D1 via Drizzle ORM (`src/db/schema.ts`)
 - **Authentication**: NextAuth v5 (credentials provider)
-- **Styling**: Tailwind CSS v4 with postcss
-- **Form Handling**: React Hook Form + Zod validation
-- **UI Notifications**: Sonner (toast notifications)
+- **Payments**: Stripe Checkout, with each form owner's own key
+- **Documents**: pdf-lib and docxtemplater, run in a Durable Object (`worker.ts`)
+- **Styling**: Tailwind CSS v4, shared controls in `src/components/ui/controls.tsx`
 
-## Build & Development Commands
+## Commands
 
 ```bash
-npm run dev          # Start development server (http://localhost:3000)
-npm run build        # Production build
-npm run start        # Start production server
-npm run lint         # Run ESLint (includes TypeScript checks)
-```
-
-### Running a Single Test
-No test framework is currently configured. To add tests, install Vitest or Jest:
-```bash
-npm install -D vitest @vitejs/plugin-react
+npm run preview      # Build and run in the Workers runtime (http://localhost:8787)
+npm run typecheck    # TypeScript
+npm run lint         # ESLint
+npm run db:generate  # New migration after a schema change
+npm run test:flow    # End to end tests, see README
 ```
 
 ## Code Style Guidelines
@@ -72,106 +67,17 @@ import { FormCard } from '@/components/FormCard'
 - Use try/catch with meaningful error messages in database operations
 - Display toast errors to users via `toast.error()` from `@/lib/toast`
 
-### Database (Prisma)
-- Run `npx prisma generate` after schema changes (already in postinstall)
-- Use Prisma client via singleton pattern in `src/lib/prisma.ts`
-- Define relations with `onDelete: Cascade` for cleanup
+### Database
+- Get the client with `getDb()` from `src/db`
+- Run `npm run db:generate` after a schema change and commit the migration
 
 ### Styling
 - Use Tailwind CSS utility classes
 - Follow the existing color palette (slate for neutrals, blue for primary actions)
 - Use `hover:`, `focus:`, and transition utilities for interactive states
 
-## Database Schema
-
-Models defined in `prisma/schema.prisma`:
-- **User**: id, email, passwordHash, createdAt, updatedAt
-- **Form**: id, userId, title, schema (JSON), published, createdAt, updatedAt
-- **Submission**: id, formId, data (JSON), ipAddress, createdAt
-
-## Environment Variables
-Create a `.env` file with:
-```
-DATABASE_URL=postgresql://...
-AUTH_SECRET=your-secret-key
-```
-
-## Common Patterns
-
-### API Route Handler
-```typescript
-export async function GET() {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
-  // ... logic
-}
-```
-
-### Client Component
-```typescript
-'use client'
-import toast from '@/lib/toast'
-
-export function MyComponent({ ... }: Props) {
-  // ... implementation
-}
-```
-
-### Form Validation with Zod
-```typescript
-import { z } from 'zod'
-
-const formSchema = z.object({
-  title: z.string().min(1),
-  email: z.string().email(),
-})
-```
-
-## Directory Structure
-
-```
-src/
-├── app/                    # Next.js App Router pages
-│   ├── (auth)/            # Auth routes (login, signup)
-│   ├── api/              # API routes
-│   ├── dashboard/        # Protected dashboard
-│   ├── f/[id]/           # Public form view
-│   └── page.tsx          # Landing page
-├── components/
-│   ├── builder/          # Form builder components
-│   ├── dashboard/        # Dashboard components
-│   ├── form/             # Form rendering
-│   └── ui/               # Reusable UI components
-├── lib/                   # Utilities and configs
-└── types/                 # TypeScript type definitions
-```
-
-## Key Libraries
-
-| Library | Purpose |
-|---------|---------|
-| next-auth | Authentication (credentials provider) |
-| prisma | Database ORM (PostgreSQL) |
-| react-hook-form | Form state management |
-| zod | Schema validation |
-| sonner | Toast notifications |
-| tailwindcss | Styling (v4) |
-
-## API Routes Reference
-
-- `GET /api/forms` - List user's forms
-- `POST /api/forms` - Create new form
-- `GET /api/forms/[id]` - Get form details
-- `PUT /api/forms/[id]` - Update form
-- `DELETE /api/forms/[id]` - Delete form
-- `POST /api/forms/[id]/submit` - Submit form response
-- `GET /api/forms/[id]/responses` - List form submissions
-
-## Important Notes
-
-- Authentication uses NextAuth v5 with credentials provider
-- Forms store their schema as JSON in the database
-- The public form URL is `/f/[id]` (not in dashboard)
-- Prisma runs `postinstall` to generate client after npm install
+## Rules for the gate
+- Whether a visitor may reach checkout is decided only by `evaluateGate`, on the server, from the recorded answers. Never store or trust a "passed" flag.
+- Anything sent to the browser about a question goes through `publicQuestion`. Never send outcomes, rules or packages to a visitor who has not passed.
+- A new route behind the gate starts with `passedIntake`. A new route behind payment starts with `findOrder` and `isUnlocked`.
+- Add a case to `tests/flow.test.mjs` for each new way in.

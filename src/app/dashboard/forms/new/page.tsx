@@ -52,14 +52,14 @@ export default function NewFormPage() {
     const res = await fetch('/api/forms', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title, schema: { fields }, published: publish })
+      body: JSON.stringify({ action: 'create', title, schema: { fields }, published: publish })
     })
     if (!res.ok) {
       toast.error('Failed to save form')
       setSaving(false)
       return
     }
-    const form = await res.json()
+    const form: { id: string } = await res.json()
     toast.success(publish ? 'Form published!' : 'Form saved!')
     router.push(`/dashboard/forms/${form.id}`)
     setSaving(false)

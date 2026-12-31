@@ -8,10 +8,11 @@ interface FormCardProps {
   id: string
   title: string
   submissions: number
+  guided: boolean
   updatedAt: string
 }
 
-export function FormCard({ id, title, submissions, updatedAt }: FormCardProps) {
+export function FormCard({ id, title, submissions, guided, updatedAt }: FormCardProps) {
   const router = useRouter()
   const { confirm } = useConfirmDialog()
 
@@ -21,7 +22,7 @@ export function FormCard({ id, title, submissions, updatedAt }: FormCardProps) {
     
     const confirmed = await confirm({
       title: 'Delete Form',
-      message: `Are you sure you want to delete "${title}"? This will also delete all ${submissions} submissions.`
+      message: `Are you sure you want to delete "${title}"? This will also delete its ${submissions} ${guided ? 'orders' : 'responses'}.`
     })
     
     if (!confirmed) return
@@ -68,6 +69,7 @@ export function FormCard({ id, title, submissions, updatedAt }: FormCardProps) {
         </div>
         <div className="flex items-center gap-1">
           <button
+            aria-label={`Duplicate ${title}`}
             onClick={handleDuplicate}
             className="text-slate-400 hover:text-blue-600 text-sm px-2 py-1 rounded-lg hover:bg-blue-50 transition-all"
           >
@@ -76,6 +78,7 @@ export function FormCard({ id, title, submissions, updatedAt }: FormCardProps) {
             </svg>
           </button>
           <button
+            aria-label={`Delete ${title}`}
             onClick={handleDelete}
             className="text-slate-400 hover:text-red-600 text-sm px-2 py-1 rounded-lg hover:bg-red-50 transition-all"
           >
@@ -90,7 +93,7 @@ export function FormCard({ id, title, submissions, updatedAt }: FormCardProps) {
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
           </svg>
-          <span>{submissions} submissions</span>
+          <span>{submissions} {guided ? 'orders' : 'responses'}</span>
         </div>
         <span className="text-xs text-slate-400">
           {new Date(updatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}

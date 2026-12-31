@@ -1,5 +1,7 @@
 import { auth } from '@/lib/auth'
-import { prisma } from '@/lib/prisma'
+import { getDb, schema } from '@/db'
+import { count, desc, eq } from 'drizzle-orm'
+import { NewIntakeButtons } from '@/components/guided/NewIntakeButtons'
 import Link from 'next/link'
 import { FormCard } from '@/components/FormCard'
 import { StatsCards } from '@/components/dashboard/StatsCards'
@@ -12,18 +14,24 @@ export default async function DashboardPage() {
     return <PageLoader />
   }
 
-  const forms = await prisma.form.findMany({
-    where: { userId: session.user.id },
-    include: { _count: { select: { submissions: true } } },
-    orderBy: { updatedAt: 'desc' }
-  })
+  const { forms: formsTable, orders, submissions } = schema
+  const db = getDb()
+  const [rows, responseCounts, orderCounts] = await Promise.all([
+    db.query.forms.findMany({ where: eq(formsTable.userId, session.user.id), orderBy: desc(formsTable.updatedAt) }),
+    db.select({ formId: submissions.formId, total: count() }).from(submissions)
+      .innerJoin(formsTable, eq(submissions.formId, formsTable.id)).where(eq(formsTable.userId, session.user.id)).groupBy(submissions.formId),
+    db.select({ formId: orders.formId, total: count() }).from(orders)
+      .innerJoin(formsTable, eq(orders.formId, formsTable.id)).where(eq(formsTable.userId, session.user.id)).groupBy(orders.formId)
+  ])
+  const totals = new Map([...responseCounts, ...orderCounts].map(row => [row.formId, row.total]))
+  const forms = rows.map(form => ({ ...form, guided: !!form.schema.flow, total: totals.get(form.id) ?? 0 }))
 
-  const totalSubmissions = forms.reduce((sum, form) => sum + form._count.submissions, 0)
+  const totalSubmissions = forms.reduce((sum, form) => sum + form.total, 0)
   const publishedForms = forms.filter(form => form.published).length
 
   return (
     <div className="max-w-6xl mx-auto">
-      <div className="flex justify-between items-center mb-8">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-3xl font-bold text-slate-900">Your Forms</h2>
           <p className="text-slate-500 mt-1">Manage and track your form submissions</p>
@@ -35,6 +43,14 @@ export default async function DashboardPage() {
           + Create Form
         </Link>
       </div>
+
+      <section className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5">
+        <div className="max-w-xl">
+          <h3 className="font-semibold text-slate-900">Guided intake</h3>
+          <p className="mt-1 text-sm text-slate-600">Qualify visitors with green, yellow and red answers, sell packages through Stripe, then fill PDF and Word documents from their answers.</p>
+        </div>
+        <NewIntakeButtons />
+      </section>
 
       <StatsCards
         totalForms={forms.length}
@@ -72,7 +88,8 @@ export default async function DashboardPage() {
               <FormCard
                 id={form.id}
                 title={form.title}
-                submissions={form._count.submissions}
+                submissions={form.total}
+                guided={form.guided}
                 updatedAt={form.updatedAt.toISOString()}
               />
             </div>

@@ -1,21 +1,17 @@
+import { and, desc, eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
-import { auth } from '@/lib/auth'
-import { prisma } from '@/lib/prisma'
+import { getDb, schema } from '@/db'
+import { currentUserId } from '@/lib/auth'
+import { fail } from '@/lib/http'
 
-export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const userId = await currentUserId()
+  if (!userId) return fail('Unauthorized', 401)
   const { id } = await params
-  const form = await prisma.form.findUnique({ where: { id } })
-  if (!form || form.userId !== session.user.id) {
-    return NextResponse.json({ error: 'Not found' }, { status: 404 })
-  }
-  
-  const submissions = await prisma.submission.findMany({
-    where: { formId: id },
-    orderBy: { createdAt: 'desc' }
-  })
-  
-  return NextResponse.json(submissions)
+  const { forms, submissions } = schema
+  const form = await getDb().query.forms.findFirst({ where: and(eq(forms.id, id), eq(forms.userId, userId)), columns: { id: true } })
+  if (!form) return fail('Not found', 404)
+  return NextResponse.json(await getDb().query.submissions.findMany({
+    where: eq(submissions.formId, id), orderBy: desc(submissions.createdAt), limit: 1000
+  }))
 }

@@ -8,8 +8,8 @@ import { ConfirmDialogProvider } from '@/components/ui/ConfirmDialog'
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-  title: 'FormCraft',
-  description: 'Simple form builder for everyone'
+  title: { default: 'FormCraft', template: '%s | FormCraft' },
+  description: 'Forms and guided intakes that qualify visitors, take payment and fill in their documents'
 }
 
 export default function RootLayout({

@@ -11,6 +11,8 @@ export interface FormField {
 
 export interface FormSchema {
   fields: FormField[]
+  /** Present on guided intakes: gate, checkout, interview and documents. */
+  flow?: import('./flow').Flow
 }
 
 export interface Form {

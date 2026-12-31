@@ -14,12 +14,6 @@ export default function ToastProvider() {
           borderRadius: '12px',
           boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
         },
-        classes: {
-          success: 'border-l-4 border-l-green-500',
-          error: 'border-l-4 border-l-red-500',
-          warning: 'border-l-4 border-l-amber-500',
-          info: 'border-l-4 border-l-blue-500',
-        }
       }}
     />
   )

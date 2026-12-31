@@ -1,48 +1,44 @@
+import { and, desc, eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
-import { auth } from '@/lib/auth'
-import { prisma } from '@/lib/prisma'
-import { Prisma } from '@prisma/client'
+import { z } from 'zod'
+import { getDb, schema } from '@/db'
+import { currentUserId } from '@/lib/auth'
+import { createGuidedForm, copyForm } from '@/lib/flow/create'
+import { simpleFields } from '@/lib/form-fields'
+import { fail, readBody } from '@/lib/http'
+
+const create = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('duplicate'), formId: z.string() }),
+  z.object({ action: z.literal('guided'), starter: z.enum(['blank', 'waiver-of-service']) }),
+  z.object({
+    action: z.literal('create'), title: z.string().trim().min(1).max(200),
+    schema: z.object({ fields: simpleFields }), published: z.boolean().default(false)
+  })
+])
 
 export async function GET() {
-  const session = await auth()
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  
-  const forms = await prisma.form.findMany({
-    where: { userId: session.user.id },
-    orderBy: { updatedAt: 'desc' }
-  })
-  return NextResponse.json(forms)
+  const userId = await currentUserId()
+  if (!userId) return fail('Unauthorized', 401)
+  const { forms } = schema
+  return NextResponse.json(await getDb().query.forms.findMany({
+    where: eq(forms.userId, userId), orderBy: desc(forms.updatedAt)
+  }))
 }
 
 export async function POST(req: Request) {
-  const session = await auth()
-  if (!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  
-  const body = await req.json()
-  const { action, formId, title, schema } = body
-  const userId = session.user.id
+  const userId = await currentUserId()
+  if (!userId) return fail('Unauthorized', 401)
+  const body = await readBody(req, create)
+  if (!body) return fail('Please give the form a title.', 422)
+  const { forms } = schema
 
-  if (action === 'duplicate' && formId) {
-    const original = await prisma.form.findUnique({ where: { id: formId } })
-    if (!original || original.userId !== userId) {
-      return NextResponse.json({ error: 'Form not found' }, { status: 404 })
-    }
-    const copy = await prisma.form.create({
-      data: {
-        userId,
-        title: `${original.title} - Copy`,
-        schema: original.schema as unknown as Prisma.JsonObject
-      }
-    })
-    return NextResponse.json(copy)
+  if (body.action === 'guided') return NextResponse.json({ id: await createGuidedForm(userId, body.starter) })
+  if (body.action === 'duplicate') {
+    const original = await getDb().query.forms.findFirst({ where: and(eq(forms.id, body.formId), eq(forms.userId, userId)) })
+    if (!original) return fail('Form not found', 404)
+    return NextResponse.json({ id: await copyForm(original) })
   }
-
-  const form = await prisma.form.create({
-    data: {
-      userId,
-      title: title || 'Untitled Form',
-      schema: schema || { fields: [] }
-    }
-  })
+  const [form] = await getDb().insert(forms)
+    .values({ userId, title: body.title, schema: body.schema, published: body.published }).returning({ id: forms.id })
   return NextResponse.json(form)
 }

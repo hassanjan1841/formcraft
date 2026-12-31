@@ -21,8 +21,7 @@ export function ResponsesTable({ formId, fields }: Props) {
     async function load() {
       const res = await fetch(`/api/forms/${formId}/responses`)
       if (res.ok) {
-        const data = await res.json()
-        setSubmissions(data)
+        setSubmissions(await res.json())
       }
       setLoading(false)
     }
